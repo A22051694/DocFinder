@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">DoctorApp</string>
+    <string name="welcome">Welcome</string>
+    <string name="username">Username</string>
+    <string name="enter_username">Enter Username</string>
+    <string name="password">Password</string>
+    <string name="enter_password">Enter Password</string>
+    <string name="login">Login</string>
+    <string name="login_image_description">Hospital Image</string>
+</resources>

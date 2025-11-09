@@ -1,0 +1,31 @@
+Video splash → Login page → Main screen → Doctor list → Doctor detail
+
+login page
+username
+password
+register and login button
+
+first page
+video
+
+doctor list
+compact info
+photo name
+bio
+
+doctor details page
+doctor photo
+doctor name
+doctor specialty
+doctor bio
+book appointment button
+
+----
+Review
+filter newest /old
+
+icon name
+review
+found helpful like dislike
+
+

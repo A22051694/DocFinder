@@ -1,0 +1,182 @@
+package com.prog.database_1
+
+import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.widget.Toast
+
+class DataBaseHelper(private val context: Context) :
+    SQLiteOpenHelper(context,"DATABASE_NAME",null,DATABASE_VERSION) {
+    companion object {
+        private const val DATABASE_NAME = "UserData.db"
+        private const val TABLE_NAME = "Users"
+        private const val COLUMN_ID = "id"
+        private const val COLUMN_NAME = "name"
+        private const val COLUMN_AGE = "age"
+        private const val COLUMN_PIN = "pin"
+        private const val DATABASE_VERSION = 2
+    }
+
+    override fun onCreate(db: SQLiteDatabase?) {
+        val createTableQuery = "CREATE TABLE $TABLE_NAME(" +
+                "$COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "$COLUMN_NAME TEXT," +
+                "$COLUMN_AGE INTEGER," +
+                "$COLUMN_PIN INTEGER )"
+        db?.execSQL(createTableQuery)
+
+    override fun onUpgrade(db: SQLiteDatabase?, oldVersion: Int, newVersion: Int) {
+        val dropTableQuery = "DROP TABLE IF EXISTS $TABLE_NAME"
+        db?.execSQL(dropTableQuery)
+        onCreate(db)
+    }
+
+    fun insertUserData(name: String, age: Int, pin: Int, context: Context): Boolean {
+        if (pin < 100000 || pin > 999998) {
+            Toast.makeText(context, "PIN must be a 6-digit number.", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val db = this.writableDatabase
+        val values = ContentValues()
+        values.put(COLUMN_NAME,name)
+        values.put(COLUMN_AGE,age)
+        values.put(COLUMN_PIN, pin)
+        val result = db.insert(TABLE_NAME, null, values)
+        db.close()
+        return result != -1L
+    }
+
+    @SuppressLint("Recycle")
+    fun getAllUsers(): Cursor {
+        val db = this.readableDatabase
+        val query = "SELECT * FROM $TABLE_NAME"
+        return db.rawQuery(query,null)
+    }
+
+    fun updateUser(name: String, newAge: Int):Boolean{
+        val db = this.writableDatabase
+        val values = ContentValues()
+        values.put(COLUMN_AGE,newAge)
+        val result = db.update(TABLE_NAME,values,"$COLUMN_NAME=?", arrayOf(name))
+        db.close()
+        return result >0
+    }
+
+
+    fun deleteUser(name:String):Boolean{
+        val db = this.writableDatabase
+        val result = db.delete(TABLE_NAME,"$COLUMN_NAME=?", arrayOf(name))
+        db.close()
+        return result >0
+    }
+}
+
+    override fun onUpgrade(
+        p0: SQLiteDatabase?,
+        p1: Int,
+        p2: Int
+    ) {
+        TODO("Not yet implemented")
+    }
+
+
+    package com.prog.database_1
+
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+
+class MainActivity : AppCompatActivity(){
+
+
+private lateinit var dbHelper: DataBaseHelper
+private lateinit var etName: EditText
+private lateinit var etAge: EditText
+private lateinit var btnInsert: Button
+private lateinit var btnView: Button
+private lateinit var btnUpdate: Button
+private lateinit var btnDelete: Button
+private lateinit var textView: TextView
+private lateinit var etPin: EditText
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+
+        dbHelper = DataBaseHelper(this)
+
+        etName = findViewById(R.id.etName)
+        etAge = findViewById(R.id.etAge)
+        btnInsert = findViewById(R.id.btnInsert)
+        btnView = findViewById(R.id.btnView)
+        btnUpdate = findViewById(R.id.btnUpdate)
+        btnDelete = findViewById(R.id.btnDelete)
+        textView = findViewById(R.id.textView)
+        etPin = findViewById(R.id.etPin)
+
+
+        btnInsert.setOnClickListener {
+            val name = etName.text.toString()
+            val age = etAge.text.toString().toIntOrNull()
+            if (name.isNotEmpty() && age != null) {
+                val success = dbHelper.insertUserData(name, age, etPin.text.toString().toInt(), this)
+                Toast.makeText(this, if (success) "Data inserted successfully" else "Failed to insert data", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Invalid input", Toast.LENGTH_SHORT).show()
+            }
+        }
+        btnView.setOnClickListener {
+            val cursor = dbHelper.getAllUsers()
+            val result = StringBuilder()
+            if (cursor.moveToFirst()) {
+                do {
+                    result.append("ID: ${cursor.getInt(0)},")
+                    result.append(" Name: ${cursor.getString(1)},")
+                    result.append(" Age: ${cursor.getInt(2)},")
+                    result.append(" Pin: ${cursor.getString(3)}\n")
+                } while (cursor.moveToNext())
+            }
+            cursor.close()
+            textView.text = if (result.isNotEmpty()) result.toString() else "No data found"
+            }
+        btnUpdate.setOnClickListener {
+                val name = etName.text.toString()
+                val newAge = etAge.text.toString().toIntOrNull()
+                if (name.isNotEmpty() && newAge != null) {
+                    val success = dbHelper.updateUser(name, newAge,  etPin.text.toString().toInt() )
+                    Toast.makeText(this, if (success) "Data updated successfully" else "Not found", Toast.LENGTH_SHORT).show()
+                }
+                else if(newAge ==null){
+                    Toast.makeText(this, "Invalid No Age done", Toast.LENGTH_SHORT).show()
+                }
+                else{
+                    Toast.makeText(this, "Invalid input", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+        btnDelete.setOnClickListener {
+                val name = etName.text.toString()
+                if (name.isNotEmpty()) {
+                    val success = dbHelper.deleteUser(name)
+                    Toast.makeText(this, if (success) "Data deleted successfully" else "Not found", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+    }
