@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+sylllabus.md
+app/build
+/app/release/app-release.apk
+.idea/
+build.gradle.kts
+referencedatabase.txt
